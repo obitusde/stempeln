@@ -39,6 +39,9 @@ object Speicher {
     // gemeinsame Dateien mit den Skripten (gleiche Formate wie bisher)
     fun spaeterBis(): Long? = lies("spaeter.txt")?.trim()?.toLongOrNull()
     fun setzeSpaeter(bis: Long) = schreib("spaeter.txt", "$bis\n")
+    /** "Heute nicht stempeln" (Knopf in der App): gilt nur fuer das gespeicherte Datum. */
+    fun heuteAus(c: Context): LocalDate? = datumOderNull(p(c).getString("heute_aus", null))
+    fun setzeHeuteAus(c: Context, d: LocalDate?) = p(c).edit().putString("heute_aus", d?.toString()).apply()
     fun heuteNicht(): LocalDate? = datumOderNull(lies("heute-nicht.txt"))
     fun setzeHeuteNicht(d: LocalDate) = schreib("heute-nicht.txt", "$d\n")
     /** Erinnerung fuer haupt.sh (prueft damit, ob Richtung und Knopf noch passen). */

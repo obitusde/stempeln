@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var kontoKarte: LinearLayout
     private lateinit var zaehlerKarte: LinearLayout
     private lateinit var stempelTaste: Button
+    private lateinit var heuteNichtTaste: Button
     private lateinit var meldung: TextView
     private lateinit var infos: TextView
     private val h = Handler(Looper.getMainLooper())
@@ -116,6 +117,7 @@ class MainActivity : Activity() {
         band = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         planZeile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         stempelTaste = taste("Stempeln", true) { stempelnDruecken() }
+        heuteNichtTaste = taste("Heute nicht stempeln") { heuteNichtUmschalten() }
         meldung = text(15f, farbe = blau).apply { visibility = View.GONE; setPadding(dp(4), dp(6), dp(4), dp(6)) }
         infos = text(13f, farbe = grau)
         val inhalt = LinearLayout(this).apply {
@@ -124,6 +126,7 @@ class MainActivity : Activity() {
             addView(stempelTaste, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
             addView(paar(taste("Stand lesen") { befehl("stand") }, taste("Planen") { planen() }))
             addView(paar(taste("Urlaub") { urlaub() }, taste("Einstellungen") { einstellungen() }))
+            addView(heuteNichtTaste, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
             addView(meldung); addView(kontoKarte); addView(zaehlerKarte)
             addView(karte().apply { addView(infos) })
             addView(paar(taste("Skripte aktualisieren") { skripte() }, taste("App aktualisieren") { app() }))
@@ -206,6 +209,19 @@ class MainActivity : Activity() {
         melde("Einstempeln · ${knopf(typ)}" + (if (name.isNotEmpty()) " ($name)" else "") + " läuft – danach kommst du hierher zurück")
     }
 
+    /** Nur fuer heute: alles ruht (Erinnerungen, Ortszonen, Plan). Nochmal tippen = wieder einschalten. */
+    private fun heuteNichtUmschalten() {
+        val heute = LocalDate.now(Regeln.ZONE)
+        if (Speicher.heuteAus(this) == heute) {
+            Speicher.setzeHeuteAus(this, null); melde("Heute wird wieder erinnert")
+        } else {
+            Speicher.setzeHeuteAus(this, heute); Speicher.setzePlan(this, null); Steuerung.planStellen(this)
+            getSystemService(android.app.NotificationManager::class.java).cancel(Steuerung.ID_ERINNERUNG)
+            melde("Heute wird nicht erinnert und nicht automatisch gestempelt – nur noch auf deinen Tipp")
+        }
+        Thread { Steuerung.aktualisieren(applicationContext, "heute-nicht") }.start(); zeigen()
+    }
+
     private fun befehl(b: String) {
         Steuerung.makro(this, b)
         melde(if (b == "stand") "Stand lesen läuft – danach kommst du hierher zurück" else "Stempeln läuft – danach kommst du hierher zurück")
@@ -223,6 +239,9 @@ class MainActivity : Activity() {
         val heute = l.jetzt.toLocalDate()
         val u = Speicher.urlaub(this)
         val k = statusKarte
+        val heuteAus = l.heuteAus == l.jetzt.toLocalDate()
+        heuteNichtTaste.text = if (heuteAus) "Heute wieder stempeln" else "Heute nicht stempeln"
+        if (heuteAus) zeigeBand("HEUTE NICHT STEMPELN", "Alles ruht bis Mitternacht: keine Erinnerungen, kein Plan. Morgen läuft wieder alles normal.", 0xFF6D4C41.toInt())
         val ortText = { t: String? -> if (t.isNullOrEmpty()) "" else " · " + knopf(t) }
 
         if (z.buch == 0 && u != null && u.umfasst(heute)) {

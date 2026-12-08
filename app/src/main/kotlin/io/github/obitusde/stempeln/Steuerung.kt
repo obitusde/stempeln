@@ -54,7 +54,7 @@ object Steuerung {
 
     fun lage(c: Context, zone: String? = aktuelleZone(c)): Lage = Lage(
         jetzt(), epoch(), Speicher.zustand(), Speicher.urlaub(c), Speicher.spaeterBis(), Speicher.heuteNicht(),
-        zone, Speicher.letzte(c), Speicher.nachfrage(c), Speicher.einstellungen(),
+        zone, Speicher.letzte(c), Speicher.nachfrage(c), Speicher.einstellungen(), Speicher.heuteAus(c),
     )
 
     fun aktuelleZonenName(c: Context): String? = Speicher.zonenName(Speicher.drin(c), aktuelleZone(c))

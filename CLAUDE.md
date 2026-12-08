@@ -1,6 +1,6 @@
 # Stempeln — Projektstand für Claude
 
-**Stand 19.11.2026** · **Gemeinsame Version 5.6**: App (`app/`, `logik/`) 5.6 · Skripte (`skripte/`, `SKV` in `kopf.sh`) 5.6 · Makros (`makros/`) „Stempeln“ + „Stempeln Stand“ 5.0 (unverändert, `MAKRO_NOETIG` 5.0) · Workflow `.github/workflows/app.yml` v1.0.0
+**Stand 8.12.2026** · **Gemeinsame Version 5.7**: App (`app/`, `logik/`) 5.7 · Skripte (`skripte/`, `SKV` in `kopf.sh`) 5.7 · Makros (`makros/`) „Stempeln“ + „Stempeln Stand“ 5.0 (unverändert, `MAKRO_NOETIG` 5.0) · Workflow `.github/workflows/app.yml` v1.0.0
 
 ## 1. Nutzer und Arbeitsweise (unbedingt beachten)
 - **Christof** (GitHub `obitusde`), Pixel 8 (Android 17), MacroDroid Pro + Shizuku. Will so wenig wie möglich selbst machen, kein Terminal.
@@ -27,6 +27,10 @@ App "Stempeln" (io.github.obitusde.stempeln)        MacroDroid (Huellen)        
 
 ## 3. Sammelliste – erst bauen, wenn Christof es sagt
 (leer)
+
+Umgesetzt 8.12. (Christof: „A, nein so lassen … baue diesen Button“) – **5.7** (App; Skripte nur Nummer):
+- **Knopf „Heute nicht stempeln“** (nur heute, bis Mitternacht): `Speicher.heuteAus` (Datum), `Lage.heuteAus`; `Waechter.entscheide` → ruhe (keine Erinnerungen, keine Ortszonen, Wecker erst nächster Arbeitstag); Plan wird gelöscht; Band „HEUTE NICHT STEMPELN“ (braun); Knopf wird zu „Heute wieder stempeln“; großer Stempeln-Knopf bleibt benutzbar. Geplantes Stempeln bleibt ohne Bestätigung (Christof: A). Einziges automatisches Stempeln = Plan; alles andere nur auf Tipp.
+- Hinweis: neue Cloud-Umgebung hatte kein Maven (429) → `logik`-Tests liefen nur in der CI.
 
 Umgesetzt 19.11. (Christof: „1a 2a, immer anzeigen … bauen“) – **5.6** (App + Skripte, kein Makro-Import):
 - Morgens (heute noch nicht gestempelt, Arbeitstag) holt die App **beim Öffnen** einmal den Standort (`PRIORITY_BALANCED_POWER_ACCURACY`, höchstens alle 3 min, nur solange offen) und vergleicht mit `orte.txt` (`ortFuer`, Haversine, Radius wie `wahl()`); Knopf + Band zeigen „Einstempeln · HOME OFFICE (Name)“ / „Ort unbekannt – nächster: X, 12 km (du wählst)“.
@@ -70,6 +74,7 @@ Umgesetzt 12.11. (Christof: „Setze das alles jetzt um“):
 - App v0.2.0: Status mit Fortschrittsbalken, Zeilen Arbeitszeit Soll / Bereits gearbeitet / Fehlt noch / Voraussichtlich Schluss (+ Erklärung, `logik/Anzeige.kt`, Pause 30/45 min eingerechnet), „Überstunden“ (= Saldo bis gestern) mit Arbeitstagen zu 8 h 25; Heures du jour, Rattrapage (= Urlaubs-Ansparminuten, egal), HS ausgeblendet; Planen +15/+30/+45 min/+1 h/17:00/17:30/Uhrzeit, Knopf „Zurück“; Urlaub: erster + **letzter Urlaubstag** mit Hinweis, Status zeigt Urlaub und „geht wieder los am …“; Meldungen verschwinden nach 60 s; Umlaute; Inhalt nicht mehr unter der Statusleiste.
 
 ## 4. Offen / zu testen (Pixel)
+00000000000. 5.7 (8.12.): App + Skripte aktualisieren; „Heute nicht stempeln" tippen → Band, keine Erinnerung; nochmal tippen → wieder an.
 0000000000. 5.6 (19.11.): morgens App öffnen → Knopf zeigt Ort? Unbekannter Ort → Auswahl → richtig gestempelt?
 000000000. 5.5 (17.11.): App + Skripte aktualisieren; nach Stempeln/Stand: ist der Stempel-Tab in Chrome weg? (Tab-Übersicht)
 00000000. 5.4 (17.11.): App + Skripte aktualisieren; Home Office: Mittag-Erinnerung erst 12:15.

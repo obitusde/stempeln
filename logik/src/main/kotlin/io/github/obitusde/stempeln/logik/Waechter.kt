@@ -58,6 +58,7 @@ data class Lage(
     val letzte: Letzte? = null,
     val nachfrage: LocalDate? = null,  // an diesem Tag schon nachgefragt
     val e: Einstellungen = Einstellungen(),
+    val heuteAus: LocalDate? = null,   // an diesem Tag: "Heute nicht stempeln" (alles ruht, Knopf in der App)
 )
 
 data class Erinnerung(val ziel: String, val grund: String, val text: String, val label: String, val heim: Boolean, val wdh: Int) {
@@ -103,6 +104,7 @@ object Waechter {
         val morgen = naechsterStart(d.plusDays(1), l.urlaub, se)
         fun ruhe(g: String) = Entscheidung(null, false, morgen, false, g)
         if (!istArbeitstag(d, l.urlaub)) return ruhe(if (l.urlaub?.umfasst(d) == true) "Urlaub" else "kein Arbeitstag")
+        if (l.heuteAus == d) return ruhe("heute nicht stempeln (Knopf in der App)")
         val z = heute(l)
         val p = praesenz(l)
         if (z.status != "IN" && p >= soll) return ruhe("Feierabend (${hm(p)})")

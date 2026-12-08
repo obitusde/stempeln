@@ -29,6 +29,15 @@ class WaechterTest {
         assertEquals(e, Einstellungen.aus(e.text()))
     }
 
+    @Test fun heute_nicht_stempeln_ruht_nur_heute() {
+        val j = t("2026-11-13", "07:45")
+        val an = Waechter.entscheide(Lage(j, ep(j), Zustand.LEER, zone = "SS", heuteAus = LocalDate.parse("2026-11-13")))
+        assertNull(an.erinnerung); assertFalse(an.ortszonen); assertEquals(t("2026-11-16", "07:45"), an.wecker)
+        // Marke von gestern gilt nicht mehr
+        val alt = Waechter.entscheide(Lage(j, ep(j), Zustand.LEER, zone = "SS", heuteAus = LocalDate.parse("2026-11-12")))
+        assertNotNull(alt.erinnerung)
+    }
+
     @Test fun feiertage() {
         assertTrue(Feiertage.ist(LocalDate.of(2026, 4, 3)))   // Karfreitag 2026
         assertTrue(Feiertage.ist(LocalDate.of(2026, 9, 21)))  // Bettagsmontag 2026
