@@ -500,7 +500,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Zurück") { _, _ -> einstellungen() }.show()
     }
 
-    /** Protokoll der letzten 7 Tage (Download/stempeln/log/*.txt, nur Text) als eine Datei teilen. */
+    /** Protokoll der letzten 7 Tage (Download/stempeln/log, Textdateien, nur Text) als eine Datei teilen. */
     private fun protokollTeilen() {
         val dateien = Speicher.datei("log").listFiles { f -> f.name.endsWith(".txt") }?.sortedBy { it.name } ?: emptyList()
         if (dateien.isEmpty()) { melde("Noch kein Protokoll – erst nach einem Lauf mit Skripten ab 5.8"); return }

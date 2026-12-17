@@ -12,7 +12,7 @@ android {
         applicationId = "io.github.obitusde.stempeln"
         minSdk = 33
         targetSdk = 35
-        versionCode = 13
+        versionCode = 14
         versionName = "5.8"
     }
     // Fester Schluessel aus den GitHub-Secrets (STEMPELN_KEYSTORE als Base64, STEMPELN_PASSWORT), damit sich die App
