@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.obitusde.stempeln"
         minSdk = 33
         targetSdk = 35
-        versionCode = 12
-        versionName = "5.7"
+        versionCode = 13
+        versionName = "5.8"
     }
     // Fester Schluessel aus den GitHub-Secrets (STEMPELN_KEYSTORE als Base64, STEMPELN_PASSWORT), damit sich die App
     // selbst aktualisieren kann. Ohne Secrets: Android-Debug-Schluessel (dann muss man fuer ein Update neu installieren).

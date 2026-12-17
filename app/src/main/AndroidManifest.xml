@@ -30,7 +30,7 @@
         <receiver android:name=".KnopfEmpfaenger" android:exported="false" />
         <!-- Die Shell-Skripte melden neuen Stand (STAND) und Fortschritt/Ergebnis (MELDUNG): am broadcast -n io.github.obitusde.stempeln/.StandEmpfaenger -->
         <receiver android:name=".StandEmpfaenger" android:exported="true">
-            <intent-filter><action android:name="io.github.obitusde.stempeln.STAND" /><action android:name="io.github.obitusde.stempeln.MELDUNG" /></intent-filter>
+            <intent-filter><action android:name="io.github.obitusde.stempeln.STAND" /><action android:name="io.github.obitusde.stempeln.MELDUNG" /><action android:name="io.github.obitusde.stempeln.NACHLESEN" /></intent-filter>
         </receiver>
         <receiver android:name=".StartEmpfaenger" android:exported="true">
             <intent-filter>

@@ -1,6 +1,6 @@
 # Stempeln — Projektstand für Claude
 
-**Stand 8.12.2026** · **Gemeinsame Version 5.7**: App (`app/`, `logik/`) 5.7 · Skripte (`skripte/`, `SKV` in `kopf.sh`) 5.7 · Makros (`makros/`) „Stempeln“ + „Stempeln Stand“ 5.0 (unverändert, `MAKRO_NOETIG` 5.0) · Workflow `.github/workflows/app.yml` v1.0.0
+**Stand 17.12.2026** · **Gemeinsame Version 5.8**: App (`app/`, `logik/`) 5.8 · Skripte (`skripte/`, `SKV` in `kopf.sh`) 5.8 · Makros (`makros/`) „Stempeln“ + „Stempeln Stand“ 5.8 (GUID 744110180000/190000, `MAKRO_NOETIG` 5.8) · Workflow `.github/workflows/app.yml` v1.0.0
 
 ## 1. Nutzer und Arbeitsweise (unbedingt beachten)
 - **Christof** (GitHub `obitusde`), Pixel 8 (Android 17), MacroDroid Pro + Shizuku. Will so wenig wie möglich selbst machen, kein Terminal.
@@ -27,6 +27,12 @@ App "Stempeln" (io.github.obitusde.stempeln)        MacroDroid (Huellen)        
 
 ## 3. Sammelliste – erst bauen, wenn Christof es sagt
 (leer)
+
+Umgesetzt 17.12. (Christof: „bauen“) – **5.8** (App + Skripte + Makros, **Makro-Import nötig**):
+- **Protokoll immer an:** `t()` schreibt nach `log/<Datum>.txt` (nur Entscheidungen/Zeiten, keine Seiteninhalte); `start.sh` löscht Dateien > 7 Tage (`find -mtime +7`); App-Knopf „Protokoll teilen“ (alle log-Dateien → `cache/update/protokoll.txt` per FileProvider). `DEBUG` gilt nur noch für waechter.sh.
+- **Robuste Nachkontrolle:** Stand nach Tipp unverändert → `nachlesen.txt` (NL_ERW/NL_ZAHL/NL_ZEIT, 5 min) + Broadcast `NACHLESEN` an die App → App startet nach 4 s „Stand lesen“ (bis 3 Nachlesen; bestätigt → ok-Meldung, sonst ACHTUNG). **Kein Zweittipp** binnen 90 s (`getippt.txt`, tipp.sh). Anlass 17.12.: Buchung noch nicht sichtbar → Christof stempelte zweimal.
+- **Schneller:** `pruef.sh` ruft die langsame `gesperrt` (dumpsys) nicht mehr, wenn die Stempelseite schon erkannt ist (im Log 6,3 s pro Runde), Warten 2→1 s; Makros: Pause nach dem Öffnen 4→2 s. Tab-Schließen entfällt beim Nachlesen.
+- Test: Skriptlogik mit Stub-Harness (Seiten selbst gebaut), App/Makros nur in CI/unbenutzt auf dem Handy.
 
 Umgesetzt 8.12. (Christof: „A, nein so lassen … baue diesen Button“) – **5.7** (App; Skripte nur Nummer):
 - **Knopf „Heute nicht stempeln“** (nur heute, bis Mitternacht): `Speicher.heuteAus` (Datum), `Lage.heuteAus`; `Waechter.entscheide` → ruhe (keine Erinnerungen, keine Ortszonen, Wecker erst nächster Arbeitstag); Plan wird gelöscht; Band „HEUTE NICHT STEMPELN“ (braun); Knopf wird zu „Heute wieder stempeln“; großer Stempeln-Knopf bleibt benutzbar. Geplantes Stempeln bleibt ohne Bestätigung (Christof: A). Einziges automatisches Stempeln = Plan; alles andere nur auf Tipp.
@@ -74,6 +80,7 @@ Umgesetzt 12.11. (Christof: „Setze das alles jetzt um“):
 - App v0.2.0: Status mit Fortschrittsbalken, Zeilen Arbeitszeit Soll / Bereits gearbeitet / Fehlt noch / Voraussichtlich Schluss (+ Erklärung, `logik/Anzeige.kt`, Pause 30/45 min eingerechnet), „Überstunden“ (= Saldo bis gestern) mit Arbeitstagen zu 8 h 25; Heures du jour, Rattrapage (= Urlaubs-Ansparminuten, egal), HS ausgeblendet; Planen +15/+30/+45 min/+1 h/17:00/17:30/Uhrzeit, Knopf „Zurück“; Urlaub: erster + **letzter Urlaubstag** mit Hinweis, Status zeigt Urlaub und „geht wieder los am …“; Meldungen verschwinden nach 60 s; Umlaute; Inhalt nicht mehr unter der Statusleiste.
 
 ## 4. Offen / zu testen (Pixel)
+000000000000. 5.8 (17.12.): App + Skripte aktualisieren, Makros „Stempeln-5.8“ + „Stempeln-Stand-5.8“ importieren, alte löschen. Prüfen: Laufzeit (~10–15 s?), Protokoll teilen, Nachlesen.
 00000000000. 5.7 (8.12.): App + Skripte aktualisieren; „Heute nicht stempeln" tippen → Band, keine Erinnerung; nochmal tippen → wieder an.
 0000000000. 5.6 (19.11.): morgens App öffnen → Knopf zeigt Ort? Unbekannter Ort → Auswahl → richtig gestempelt?
 000000000. 5.5 (17.11.): App + Skripte aktualisieren; nach Stempeln/Stand: ist der Stempel-Tab in Chrome weg? (Tab-Übersicht)

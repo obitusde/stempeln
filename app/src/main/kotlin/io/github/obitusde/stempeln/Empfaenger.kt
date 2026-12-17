@@ -55,6 +55,12 @@ class KnopfEmpfaenger : BroadcastReceiver() {
 class StandEmpfaenger : BroadcastReceiver() {
     companion object { const val MELDUNG = "io.github.obitusde.stempeln.MELDUNG"; const val ANGEKOMMEN = 7 }
     override fun onReceive(c: Context, i: Intent) {
+        if (i.action == "io.github.obitusde.stempeln.NACHLESEN") {
+            // Buchung war nach dem Tipp noch nicht sichtbar: in 4 s nochmal "Stand lesen" starten (das Skript zaehlt bis 3)
+            val p = goAsync()
+            Thread { try { Thread.sleep(4000); Steuerung.makro(c, "stand") } finally { p.finish() } }.start()
+            return
+        }
         if (i.action == MELDUNG) {
             val art = i.getStringExtra("art") ?: "fortschritt"
             Steuerung.laufMeldung(c, art, i.getStringExtra("text") ?: "")

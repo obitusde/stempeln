@@ -1,8 +1,8 @@
 # Stempel-Skripte - gemeinsamer Kopf (Version siehe SKV = gemeinsame Version von App, Skripten und Makros)
 # Wird von den Makro-Huellen geladen: vorher gesetzt LAT LON FREI TEXT (Magic Text aus MacroDroid)
-SKV=5.7
+SKV=5.8
 B=/sdcard/Download/stempeln
-mkdir -p $B
+mkdir -p $B $B/log
 DEBUG=0
 SOLL=505
 # Einstempel-Erinnerung ab START (Di/Fr, 435 = 07:15) bzw. START2 (Mo/Mi/Do, 465 = 07:45), Standort nur bis ORTBIS (660 = 11:00)
@@ -123,7 +123,10 @@ stand() { STATUS="?"; HOT=""; PRES=""; AGENDA=0; K_SOLDE=""; K_JOUR=""; K_RATT="
 # Lauf-Ordner (von start.sh angelegt)
 lauf() { D=$(cat $B/aktuell.txt 2>/dev/null); [ -d "$D" ] || { D=$B/lauf; mkdir -p "$D"; }
   L=$D/log.txt; exec 2>>"$L"; }
-t() { [ $DEBUG = 1 ] && echo "$(date +%T) $*" >> "$L"; }
+# Protokoll: immer an, eine Textdatei pro Tag in log/ (start.sh loescht Dateien aelter als 7 Tage); nur Entscheidungen, keine Seiteninhalte
+t() { echo "$(date +%T) $*" >> "$B/log/${HEUTE:-$(date +%F)}.txt"; }
+# nach einem Tipp: App soll in ein paar Sekunden nochmal "Stand lesen" starten (Buchung war noch nicht sichtbar)
+nachlesen_melden() { am broadcast -n io.github.obitusde.stempeln/.StandEmpfaenger -a io.github.obitusde.stempeln.NACHLESEN </dev/null >/dev/null 2>&1; }
 # Arbeitszeit fuer Tag $1 (JJJJ-MM-TT) aus E_SOLL ("2000-01-01=08:25,2027-01-01=08:00"), sonst SOLL
 soll_am() { s=$SOLL; set -f; alt=$IFS; IFS=','; for e in $E_SOLL; do [[ "${e%%=*}" > "$1" ]] || s=$(minuten "${e#*=}"); done; IFS=$alt; set +f; echo $s; }
 # Pause fuer Knopf $1 (SS = SUR SITE, sonst HO/HUB)

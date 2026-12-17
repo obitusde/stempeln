@@ -20,7 +20,8 @@ if [ "$SEITE" = mobil ]; then
     t "pruef $R: weiterhin Handy-Ansicht (Chrome schon neu gestartet)"; sleep 1
   fi
 else
-  if sperrbild "$D/seite-pruef$R.txt" || [ "$(gesperrt)" != 0 ]; then NEU=1; GRUND="gesperrt"
+  # Stempelseite erkannt (laedt nur noch): nichts pruefen, das spart die langsame Sperr-Abfrage
+  if sperrbild "$D/seite-pruef$R.txt" || { [ "$SEITE" != clock ] && [ "$(gesperrt)" != 0 ]; }; then NEU=1; GRUND="gesperrt"
   elif [ -n "$U" ] && [ "$SEITE" != clock ]; then NEU=1; GRUND="falsche Seite"
   elif [ "$SEITE" != clock ] && [ $R -ge 3 ]; then NEU=1; GRUND="keine Stempelseite erkannt"; fi
   if [ $NEU = 1 ]; then
@@ -39,6 +40,6 @@ else
       t "pruef $R: $GRUND (${U:-ohne Adresse}) - schon 3x neu geoeffnet, warte nur"; sleep 3
     fi
   else
-    t "pruef $R: Seite=$SEITE (${U:-ohne Adresse}) laedt noch - warte"; sleep 2
+    t "pruef $R: Seite=$SEITE (${U:-ohne Adresse}) laedt noch - warte"; sleep 1
   fi
 fi

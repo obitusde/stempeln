@@ -1,11 +1,11 @@
-#STEMPELPAKET 5.7
+#STEMPELPAKET 5.8
 # Stempel-Skripte fuer MacroDroid (Makro "Stempeln Update" packt aus). Nicht von Hand aendern.
 #DATEI kopf.sh
 # Stempel-Skripte - gemeinsamer Kopf (Version siehe SKV = gemeinsame Version von App, Skripten und Makros)
 # Wird von den Makro-Huellen geladen: vorher gesetzt LAT LON FREI TEXT (Magic Text aus MacroDroid)
-SKV=5.7
+SKV=5.8
 B=/sdcard/Download/stempeln
-mkdir -p $B
+mkdir -p $B $B/log
 DEBUG=0
 SOLL=505
 # Einstempel-Erinnerung ab START (Di/Fr, 435 = 07:15) bzw. START2 (Mo/Mi/Do, 465 = 07:45), Standort nur bis ORTBIS (660 = 11:00)
@@ -126,7 +126,10 @@ stand() { STATUS="?"; HOT=""; PRES=""; AGENDA=0; K_SOLDE=""; K_JOUR=""; K_RATT="
 # Lauf-Ordner (von start.sh angelegt)
 lauf() { D=$(cat $B/aktuell.txt 2>/dev/null); [ -d "$D" ] || { D=$B/lauf; mkdir -p "$D"; }
   L=$D/log.txt; exec 2>>"$L"; }
-t() { [ $DEBUG = 1 ] && echo "$(date +%T) $*" >> "$L"; }
+# Protokoll: immer an, eine Textdatei pro Tag in log/ (start.sh loescht Dateien aelter als 7 Tage); nur Entscheidungen, keine Seiteninhalte
+t() { echo "$(date +%T) $*" >> "$B/log/${HEUTE:-$(date +%F)}.txt"; }
+# nach einem Tipp: App soll in ein paar Sekunden nochmal "Stand lesen" starten (Buchung war noch nicht sichtbar)
+nachlesen_melden() { am broadcast -n io.github.obitusde.stempeln/.StandEmpfaenger -a io.github.obitusde.stempeln.NACHLESEN </dev/null >/dev/null 2>&1; }
 # Arbeitszeit fuer Tag $1 (JJJJ-MM-TT) aus E_SOLL ("2000-01-01=08:25,2027-01-01=08:00"), sonst SOLL
 soll_am() { s=$SOLL; set -f; alt=$IFS; IFS=','; for e in $E_SOLL; do [[ "${e%%=*}" > "$1" ]] || s=$(minuten "${e#*=}"); done; IFS=$alt; set +f; echo $s; }
 # Pause fuer Knopf $1 (SS = SUR SITE, sonst HO/HUB)
@@ -142,7 +145,8 @@ jetzt
 echo $EPOCH > $B/lock.txt
 D=$B/lauf; rm -rf "$D"; mkdir -p "$D"; echo "$D" > $B/aktuell.txt
 L=$D/log.txt; exec 2>>"$L"
-t "$TEXT (Skripte $SKV, Makro ${MV:-alt}) - Start"
+t "---- $TEXT (Skripte $SKV, Makro ${MV:-alt}) - Start"
+find $B/log -name '*.txt' -mtime +7 -exec rm -f {} \; </dev/null >/dev/null 2>&1
 # Version der Makro-Huelle fuer die App merken (Huellen ab 5.0 setzen MV)
 [ -n "$MV" ] && echo "$MV" > $B/makro-version.txt
 # Bildschirm immer wecken (z. B. geplantes Stempeln, Handy in der Tasche) - bei an-Bildschirm passiert nichts;
@@ -192,7 +196,8 @@ if [ "$SEITE" = mobil ]; then
     t "pruef $R: weiterhin Handy-Ansicht (Chrome schon neu gestartet)"; sleep 1
   fi
 else
-  if sperrbild "$D/seite-pruef$R.txt" || [ "$(gesperrt)" != 0 ]; then NEU=1; GRUND="gesperrt"
+  # Stempelseite erkannt (laedt nur noch): nichts pruefen, das spart die langsame Sperr-Abfrage
+  if sperrbild "$D/seite-pruef$R.txt" || { [ "$SEITE" != clock ] && [ "$(gesperrt)" != 0 ]; }; then NEU=1; GRUND="gesperrt"
   elif [ -n "$U" ] && [ "$SEITE" != clock ]; then NEU=1; GRUND="falsche Seite"
   elif [ "$SEITE" != clock ] && [ $R -ge 3 ]; then NEU=1; GRUND="keine Stempelseite erkannt"; fi
   if [ $NEU = 1 ]; then
@@ -211,7 +216,7 @@ else
       t "pruef $R: $GRUND (${U:-ohne Adresse}) - schon 3x neu geoeffnet, warte nur"; sleep 3
     fi
   else
-    t "pruef $R: Seite=$SEITE (${U:-ohne Adresse}) laedt noch - warte"; sleep 2
+    t "pruef $R: Seite=$SEITE (${U:-ohne Adresse}) laedt noch - warte"; sleep 1
   fi
 fi
 #DATEI haupt.sh
@@ -265,6 +270,8 @@ elif [ -z "$KTYP" ]; then
     note "Unbekannter Ort - tippe selbst auf der Seite den passenden Knopf. Ich lese in 60 s nach." "Stempeln" stempeln hinweis
     sleep 60
   fi
+elif GT=$(cat $B/getippt.txt 2>/dev/null); [ -n "$GT" ] && [ $(( EPOCH - GT )) -lt 90 ]; then
+  ERGT="Vor $(( EPOCH - GT )) s wurde schon getippt - nicht nochmal getippt (sonst waere es eine Gegenbuchung)"; KORR=1
 else
   case "$KTYP" in
     HO)  X=$HOX; Y=$HOY ;;
@@ -273,6 +280,7 @@ else
   esac
   input tap $X $Y </dev/null >/dev/null 2>&1
   t "Tipp $LABEL bei $X,$Y rc=$?"
+  echo $EPOCH > $B/getippt.txt
   AKTION=tipp; ERGT=$LABEL
 fi
 #DATEI ende.sh
@@ -294,7 +302,10 @@ ort "$LAT" "$LON"
 GUT=0; [ -n "$PRES" ] && [ "$STATUS" != "?" ] && GUT=1
 # Konto-Werte der Seite fuer die App (nur bei echt gelesener Seite)
 [ $GUT = 1 ] && { echo "K_DATUM=$HEUTE"; echo "K_LESE=$EPOCH"; echo "K_SOLDE=$K_SOLDE"; echo "K_JOUR=$K_JOUR"; echo "K_RATT=$K_RATT"; echo "K_HS=$K_HS"; echo "K_PRES=$PRES"; } > $B/konto.txt
-VERM=""
+VERM=""; NACHLESEN=0
+# Nachlesen nach einem Tipp (von einem frueheren Lauf angefordert, gilt 5 min)
+NL_ERW=""; NL_ZAHL=0; NL_ZEIT=0; [ -f $B/nachlesen.txt ] && . $B/nachlesen.txt
+[ $(( EPOCH - ${NL_ZEIT:-0} )) -lt 300 ] || { NL_ERW=""; NL_ZAHL=0; rm -f $B/nachlesen.txt; }
 # zweiter Versuch: beim ersten Lesen war die Seite nicht bereit
 if [ "$A_AKTION" = nochmal ]; then
   if [ $GUT = 1 ]; then
@@ -352,11 +363,24 @@ Pause $PZ min bis $(hm $(( L2 + PZ )))"
     [ "$A_AKTION" = tipp ] && KOPF="$KOPF - $(label "$A_TYP")"
   fi
   ART=problem
-  if [ -n "$VERM" ]; then MELD="$A_TEXT getippt - $VERM, Buchung nicht nachgeprueft. Gemerkt:
+  if [ -n "$NL_ERW" ] && [ "$A_AKTION" != tipp ]; then
+    if [ "$STATUS" = "$NL_ERW" ]; then
+      rm -f $B/nachlesen.txt; ART=ok; MELD="$KOPF (Buchung beim $NL_ZAHL. Nachlesen bestaetigt)
+$INFO"; t "Nachlesen $NL_ZAHL: bestaetigt ($STATUS)"
+    elif [ "$NL_ZAHL" -lt 3 ]; then
+      NL_ZAHL=$(( NL_ZAHL + 1 )); printf 'NL_ERW=%s\nNL_ZAHL=%s\nNL_ZEIT=%s\n' "$NL_ERW" "$NL_ZAHL" "$NL_ZEIT" > $B/nachlesen.txt
+      NACHLESEN=1; ART=hinweis; MELD="Buchung noch nicht sichtbar - ich lese gleich nochmal nach ($NL_ZAHL. Nachlesen)"; t "Nachlesen: noch $STATUS, neuer Versuch"
+    else
+      rm -f $B/nachlesen.txt; MELD="ACHTUNG: gebucht sollte $NL_ERW sein, die Seite zeigt aber nach 3 Nachlesen weiter $STATUS ($KOPF). Bitte auf der Stempelseite pruefen!"; t "Nachlesen: nicht bestaetigt"
+    fi
+  elif [ -n "$VERM" ]; then MELD="$A_TEXT getippt - $VERM, Buchung nicht nachgeprueft. Gemerkt:
 $KOPF
 $INFO"
   elif [ "$A_AKTION" = tipp ] && [ "$STATUS" = "$A_STATUS" ]; then
-    MELD="ACHTUNG: $A_TEXT getippt, aber der Stand hat sich nicht geaendert ($KOPF). Bitte pruefen!"
+    # Buchung kommt manchmal erst verzoegert auf die Seite: App liest in ein paar Sekunden nochmal nach (bis 3x)
+    if [ "$A_STATUS" = IN ]; then NL_ERW=OUT; else NL_ERW=IN; fi
+    printf 'NL_ERW=%s\nNL_ZAHL=1\nNL_ZEIT=%s\n' "$NL_ERW" "$EPOCH" > $B/nachlesen.txt
+    NACHLESEN=1; ART=hinweis; MELD="$A_TEXT getippt - Buchung noch nicht sichtbar, ich lese gleich nochmal nach"; t "Stand unveraendert nach Tipp ($STATUS) - Nachlesen 1 angefordert"
   elif [ "$A_AKTION" = manuell ] && [ "$STATUS" != "$A_STATUS" ]; then ART=ok; MELD="$KOPF (von Hand)
 $INFO"
   elif [ -n "$A_KORR" ]; then MELD="$A_TEXT - Stand gemerkt:
@@ -383,7 +407,7 @@ note "$MELD" "Stempeln" stempeln $ART
 rm -f $B/lock.txt
 app_melden
 rm -f $B/knopf.txt
-tab_zu
+if [ "$NACHLESEN" = 1 ]; then nachlesen_melden; else tab_zu; fi
 zurueck
 #DATEI waechter.sh
 # Waechter: Mo-Fr alle 5 min (07:00-19:30) - Arbeitstag? Stand + Uhrzeit -> Erinnerung oder nichts
@@ -498,5 +522,5 @@ echo "$HEUTE" > $B/heute-nicht.txt
 rm -f $B/vorschlag.txt
 note "Heute keine Zuhause-Erinnerung mehr - im Buero erinnere ich dich wie immer" "Stempeln" heutenicht
 #DATEI VERSION
-5.7
-#ENDE 5.7
+5.8
+#ENDE 5.8

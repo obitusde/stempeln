@@ -16,7 +16,10 @@ ort "$LAT" "$LON"
 GUT=0; [ -n "$PRES" ] && [ "$STATUS" != "?" ] && GUT=1
 # Konto-Werte der Seite fuer die App (nur bei echt gelesener Seite)
 [ $GUT = 1 ] && { echo "K_DATUM=$HEUTE"; echo "K_LESE=$EPOCH"; echo "K_SOLDE=$K_SOLDE"; echo "K_JOUR=$K_JOUR"; echo "K_RATT=$K_RATT"; echo "K_HS=$K_HS"; echo "K_PRES=$PRES"; } > $B/konto.txt
-VERM=""
+VERM=""; NACHLESEN=0
+# Nachlesen nach einem Tipp (von einem frueheren Lauf angefordert, gilt 5 min)
+NL_ERW=""; NL_ZAHL=0; NL_ZEIT=0; [ -f $B/nachlesen.txt ] && . $B/nachlesen.txt
+[ $(( EPOCH - ${NL_ZEIT:-0} )) -lt 300 ] || { NL_ERW=""; NL_ZAHL=0; rm -f $B/nachlesen.txt; }
 # zweiter Versuch: beim ersten Lesen war die Seite nicht bereit
 if [ "$A_AKTION" = nochmal ]; then
   if [ $GUT = 1 ]; then
@@ -74,11 +77,24 @@ Pause $PZ min bis $(hm $(( L2 + PZ )))"
     [ "$A_AKTION" = tipp ] && KOPF="$KOPF - $(label "$A_TYP")"
   fi
   ART=problem
-  if [ -n "$VERM" ]; then MELD="$A_TEXT getippt - $VERM, Buchung nicht nachgeprueft. Gemerkt:
+  if [ -n "$NL_ERW" ] && [ "$A_AKTION" != tipp ]; then
+    if [ "$STATUS" = "$NL_ERW" ]; then
+      rm -f $B/nachlesen.txt; ART=ok; MELD="$KOPF (Buchung beim $NL_ZAHL. Nachlesen bestaetigt)
+$INFO"; t "Nachlesen $NL_ZAHL: bestaetigt ($STATUS)"
+    elif [ "$NL_ZAHL" -lt 3 ]; then
+      NL_ZAHL=$(( NL_ZAHL + 1 )); printf 'NL_ERW=%s\nNL_ZAHL=%s\nNL_ZEIT=%s\n' "$NL_ERW" "$NL_ZAHL" "$NL_ZEIT" > $B/nachlesen.txt
+      NACHLESEN=1; ART=hinweis; MELD="Buchung noch nicht sichtbar - ich lese gleich nochmal nach ($NL_ZAHL. Nachlesen)"; t "Nachlesen: noch $STATUS, neuer Versuch"
+    else
+      rm -f $B/nachlesen.txt; MELD="ACHTUNG: gebucht sollte $NL_ERW sein, die Seite zeigt aber nach 3 Nachlesen weiter $STATUS ($KOPF). Bitte auf der Stempelseite pruefen!"; t "Nachlesen: nicht bestaetigt"
+    fi
+  elif [ -n "$VERM" ]; then MELD="$A_TEXT getippt - $VERM, Buchung nicht nachgeprueft. Gemerkt:
 $KOPF
 $INFO"
   elif [ "$A_AKTION" = tipp ] && [ "$STATUS" = "$A_STATUS" ]; then
-    MELD="ACHTUNG: $A_TEXT getippt, aber der Stand hat sich nicht geaendert ($KOPF). Bitte pruefen!"
+    # Buchung kommt manchmal erst verzoegert auf die Seite: App liest in ein paar Sekunden nochmal nach (bis 3x)
+    if [ "$A_STATUS" = IN ]; then NL_ERW=OUT; else NL_ERW=IN; fi
+    printf 'NL_ERW=%s\nNL_ZAHL=1\nNL_ZEIT=%s\n' "$NL_ERW" "$EPOCH" > $B/nachlesen.txt
+    NACHLESEN=1; ART=hinweis; MELD="$A_TEXT getippt - Buchung noch nicht sichtbar, ich lese gleich nochmal nach"; t "Stand unveraendert nach Tipp ($STATUS) - Nachlesen 1 angefordert"
   elif [ "$A_AKTION" = manuell ] && [ "$STATUS" != "$A_STATUS" ]; then ART=ok; MELD="$KOPF (von Hand)
 $INFO"
   elif [ -n "$A_KORR" ]; then MELD="$A_TEXT - Stand gemerkt:
@@ -105,5 +121,5 @@ note "$MELD" "Stempeln" stempeln $ART
 rm -f $B/lock.txt
 app_melden
 rm -f $B/knopf.txt
-tab_zu
+if [ "$NACHLESEN" = 1 ]; then nachlesen_melden; else tab_zu; fi
 zurueck

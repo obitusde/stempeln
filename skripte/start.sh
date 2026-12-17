@@ -3,7 +3,8 @@ jetzt
 echo $EPOCH > $B/lock.txt
 D=$B/lauf; rm -rf "$D"; mkdir -p "$D"; echo "$D" > $B/aktuell.txt
 L=$D/log.txt; exec 2>>"$L"
-t "$TEXT (Skripte $SKV, Makro ${MV:-alt}) - Start"
+t "---- $TEXT (Skripte $SKV, Makro ${MV:-alt}) - Start"
+find $B/log -name '*.txt' -mtime +7 -exec rm -f {} \; </dev/null >/dev/null 2>&1
 # Version der Makro-Huelle fuer die App merken (Huellen ab 5.0 setzen MV)
 [ -n "$MV" ] && echo "$MV" > $B/makro-version.txt
 # Bildschirm immer wecken (z. B. geplantes Stempeln, Handy in der Tasche) - bei an-Bildschirm passiert nichts;

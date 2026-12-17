@@ -26,6 +26,8 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.*
+import androidx.core.content.FileProvider
+import java.io.File
 import io.github.obitusde.stempeln.logik.*
 import android.annotation.SuppressLint
 import com.google.android.gms.location.LocationServices
@@ -38,7 +40,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 class MainActivity : Activity() {
-    companion object { const val MAKRO_NOETIG = "5.0" }   // so neu muessen die MacroDroid-Huellen sein
+    companion object { const val MAKRO_NOETIG = "5.8" }   // so neu muessen die MacroDroid-Huellen sein
     private lateinit var warnungen: LinearLayout
     private lateinit var statusKarte: LinearLayout
     private lateinit var band: LinearLayout
@@ -130,6 +132,7 @@ class MainActivity : Activity() {
             addView(meldung); addView(kontoKarte); addView(zaehlerKarte)
             addView(karte().apply { addView(infos) })
             addView(paar(taste("Skripte aktualisieren") { skripte() }, taste("App aktualisieren") { app() }))
+            addView(taste("Protokoll teilen") { protokollTeilen() }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(4), 0, dp(4)) })
         }
         setContentView(ScrollView(this).apply {
             setBackgroundColor(0xFFEEF1F6.toInt()); addView(inhalt)
@@ -495,6 +498,20 @@ class MainActivity : Activity() {
                 val m = minutenOderNull(f.text.toString())
                 if (m == null || m !in 60..720) melde("Bitte als Stunden:Minuten eingeben, z. B. 8:25") else fertig(m) }
             .setNegativeButton("Zurück") { _, _ -> einstellungen() }.show()
+    }
+
+    /** Protokoll der letzten 7 Tage (Download/stempeln/log/*.txt, nur Text) als eine Datei teilen. */
+    private fun protokollTeilen() {
+        val dateien = Speicher.datei("log").listFiles { f -> f.name.endsWith(".txt") }?.sortedBy { it.name } ?: emptyList()
+        if (dateien.isEmpty()) { melde("Noch kein Protokoll – erst nach einem Lauf mit Skripten ab 5.8"); return }
+        try {
+            val d = File(cacheDir, "update"); d.mkdirs()
+            val f = File(d, "protokoll.txt")
+            f.writeText(dateien.joinToString("\n") { "===== ${it.name} =====\n" + it.readText() })
+            val uri = FileProvider.getUriForFile(this, "$packageName.dateien", f)
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Protokoll teilen"))
+        } catch (e: Exception) { melde("Protokoll konnte nicht geteilt werden: ${e.message}") }
     }
 
     // ---------- Aktualisieren ----------

@@ -18,6 +18,8 @@ elif [ -z "$KTYP" ]; then
     note "Unbekannter Ort - tippe selbst auf der Seite den passenden Knopf. Ich lese in 60 s nach." "Stempeln" stempeln hinweis
     sleep 60
   fi
+elif GT=$(cat $B/getippt.txt 2>/dev/null); [ -n "$GT" ] && [ $(( EPOCH - GT )) -lt 90 ]; then
+  ERGT="Vor $(( EPOCH - GT )) s wurde schon getippt - nicht nochmal getippt (sonst waere es eine Gegenbuchung)"; KORR=1
 else
   case "$KTYP" in
     HO)  X=$HOX; Y=$HOY ;;
@@ -26,5 +28,6 @@ else
   esac
   input tap $X $Y </dev/null >/dev/null 2>&1
   t "Tipp $LABEL bei $X,$Y rc=$?"
+  echo $EPOCH > $B/getippt.txt
   AKTION=tipp; ERGT=$LABEL
 fi
